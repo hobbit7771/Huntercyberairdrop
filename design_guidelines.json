@@ -1,0 +1,148 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "NeonDrop",
+      "aesthetic": "Premium Cyberpunk",
+      "core_values": ["High-Tech", "Speed", "Precision", "Wealth"],
+      "vibe": "Blade Runner meets Wall Street"
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Orbitron, sans-serif",
+        "body": "Rajdhani, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "google_fonts_import": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap",
+      "scale": {
+        "h1": "text-5xl md:text-7xl font-black tracking-tighter uppercase",
+        "h2": "text-3xl md:text-5xl font-bold tracking-tight uppercase",
+        "h3": "text-2xl md:text-3xl font-bold tracking-wide",
+        "body_lg": "text-lg md:text-xl font-medium leading-relaxed",
+        "body_base": "text-base font-medium leading-relaxed",
+        "caption": "text-sm font-semibold tracking-widest uppercase text-muted-foreground"
+      }
+    },
+    "colors": {
+      "palette": {
+        "background": "#050505",
+        "surface": "#0a0e27",
+        "surface_highlight": "#131720",
+        "primary": "#00f0ff",
+        "secondary": "#ff006e",
+        "accent": "#b400ff",
+        "success": "#00ff9d",
+        "warning": "#ffd700",
+        "error": "#ff3b30",
+        "text_primary": "#ffffff",
+        "text_secondary": "#94a3b8"
+      },
+      "tailwind_config": {
+        "extend": {
+          "colors": {
+            "cyber-black": "#050505",
+            "cyber-gray": "#0a0e27",
+            "cyber-gray-light": "#131720",
+            "neon-blue": "#00f0ff",
+            "neon-pink": "#ff006e",
+            "neon-purple": "#b400ff",
+            "neon-green": "#00ff9d",
+            "glass-border": "rgba(255, 255, 255, 0.1)"
+          },
+          "backgroundImage": {
+            "cyber-gradient": "linear-gradient(to right, #00f0ff, #b400ff)",
+            "glass-gradient": "linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)"
+          },
+          "boxShadow": {
+            "neon-blue": "0 0 10px rgba(0, 240, 255, 0.5), 0 0 20px rgba(0, 240, 255, 0.3)",
+            "neon-pink": "0 0 10px rgba(255, 0, 110, 0.5), 0 0 20px rgba(255, 0, 110, 0.3)",
+            "glass": "0 8px 32px 0 rgba(0, 0, 0, 0.37)"
+          }
+        }
+      }
+    },
+    "layout": {
+      "grid_system": "Bento Grid (CSS Grid)",
+      "spacing": "Generous (p-6 to p-12)",
+      "container_width": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+      "border_radius": {
+        "default": "0px",
+        "card": "0px",
+        "button": "2px"
+      },
+      "z_index": {
+        "background": "-10",
+        "particles": "-5",
+        "content": "10",
+        "overlay": "50",
+        "modal": "100"
+      }
+    },
+    "visual_enhancers": {
+      "glassmorphism": {
+        "style": "backdrop-blur-xl bg-cyber-gray/30 border border-white/10",
+        "usage": "Cards, Sidebar, Header, Modals"
+      },
+      "borders": {
+        "style": "1px solid rgba(0, 240, 255, 0.2)",
+        "active": "1px solid #00f0ff box-shadow-neon-blue"
+      },
+      "effects": [
+        "Scanlines overlay (CSS)",
+        "Glitch text on hover",
+        "Tracing beam borders on active cards",
+        "Particle background (tsparticles)"
+      ]
+    },
+    "components": {
+      "buttons": {
+        "primary": "bg-neon-blue text-black font-bold uppercase tracking-wider hover:bg-white hover:shadow-neon-blue transition-all duration-300 clip-path-polygon",
+        "secondary": "border border-neon-pink text-neon-pink hover:bg-neon-pink hover:text-white transition-all duration-300 uppercase tracking-wider",
+        "ghost": "text-gray-400 hover:text-white hover:bg-white/5"
+      },
+      "cards": {
+        "base": "bg-cyber-gray/40 backdrop-blur-md border border-white/5 hover:border-neon-blue/50 transition-colors duration-300 p-6 relative overflow-hidden group",
+        "highlight": "absolute inset-0 bg-gradient-to-r from-neon-blue/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+      },
+      "inputs": {
+        "style": "bg-black/50 border-white/10 focus:border-neon-blue focus:ring-1 focus:ring-neon-blue text-white placeholder:text-gray-600 rounded-none"
+      }
+    },
+    "assets": {
+      "images": {
+        "hero_backgrounds": [
+          "https://images.unsplash.com/photo-1758404196311-70c62a445e9c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHxjeWJlcnB1bmslMjBjaXR5JTIwZnV0dXJpc3RpYyUyMG5pZ2h0JTIwbmVvbnxlbnwwfHx8fDE3Njk1NTI4MTl8MA&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1709996165626-7f9fbd981aba?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHxjeWJlcnB1bmslMjBjaXR5JTIwZnV0dXJpc3RpYyUyMG5pZ2h0JTIwbmVvbnxlbnwwfHx8fDE3Njk1NTI4MTl8MA&ixlib=rb-4.1.0&q=85"
+        ],
+        "tokens": [
+          "https://images.unsplash.com/photo-1638838563659-342c915d4976?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHwyfHwzZCUyMGNyeXB0byUyMGNvaW4lMjBibG9ja2NoYWluJTIwZ2xvd2luZ3xlbnwwfHx8fDE3Njk1NTI4MjJ8MA&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1614533422330-396d7dde96b5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHwzfHwzZCUyMGNyeXB0byUyMGNvaW4lMjBibG9ja2NoYWluJTIwZ2xvd2luZ3xlbnwwfHx8fDE3Njk1NTI4MjJ8MA&ixlib=rb-4.1.0&q=85"
+        ],
+        "avatars": [
+          "https://images.unsplash.com/photo-1656761185428-951b06621492?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwxfHxjeWJlcnB1bmslMjBjaGFyYWN0ZXIlMjBhdmF0YXIlMjBmdXR1cmlzdGljJTIwcHJvZmlsZXxlbnwwfHx8fDE3Njk1NTI4MjR8MA&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1650781663514-4900925787a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODl8MHwxfHNlYXJjaHwyfHxjeWJlcnB1bmslMjBjaGFyYWN0ZXIlMjBhdmF0YXIlMjBmdXR1cmlzdGljJTIwcHJvZmlsZXxlbnwwfHx8fDE3Njk1NTI4MjR8MA&ixlib=rb-4.1.0&q=85"
+        ],
+        "abstract_data": [
+          "https://images.unsplash.com/photo-1762279388979-6a430989284c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTF8MHwxfHNlYXJjaHwxfHxkaWdpdGFsJTIwbmV0d29yayUyMGRhdGElMjB2aXN1YWxpemF0aW9uJTIwYWJzdHJhY3R8ZW58MHx8fHwxNzY5NTUyODI2fDA&ixlib=rb-4.1.0&q=85"
+        ]
+      },
+      "icons": "Lucide React (default) or Phosphor Icons (recommended for tech feel)"
+    }
+  },
+  "implementation_guide": {
+    "steps": [
+      "1. Install dependencies: `npm install @tsparticles/react @tsparticles/slim framer-motion clsx tailwind-merge`",
+      "2. Update `tailwind.config.js` with the colors and fonts defined above.",
+      "3. Add Google Fonts link to `public/index.html`.",
+      "4. Create a `Layout` component that includes the Particle background and Sidebar.",
+      "5. Build the Dashboard using the Bento Grid system.",
+      "6. Implement the 'Tracing Beam' effect for active cards."
+    ],
+    "universal_rules": [
+      "Use `data-testid` for all interactive elements.",
+      "Ensure all text has sufficient contrast (WCAG AA).",
+      "Do NOT use rounded corners > 4px. Prefer 0px or 2px for that sharp cyberpunk look.",
+      "Use `backdrop-blur` heavily but ensure content readability with semi-transparent backgrounds.",
+      "Animations should be snappy (duration-200 or duration-300) and ease-out."
+    ]
+  }
+}
