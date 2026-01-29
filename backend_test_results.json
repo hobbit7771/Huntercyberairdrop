@@ -1,9 +1,9 @@
 {
   "summary": {
-    "tests_run": 2,
-    "tests_passed": 1,
-    "success_rate": 50.0,
-    "timestamp": "2026-01-29T02:52:01.090641"
+    "tests_run": 14,
+    "tests_passed": 13,
+    "success_rate": 92.85714285714286,
+    "timestamp": "2026-01-29T02:52:36.675881"
   },
   "detailed_results": [
     {
@@ -14,29 +14,101 @@
         "message": "NeonDrop API v1.0",
         "status": "operational"
       },
-      "timestamp": "2026-01-29T02:52:00.981796"
+      "timestamp": "2026-01-29T02:52:35.189942"
     },
     {
       "test_name": "User Registration",
+      "success": true,
+      "details": "User ID: 9ad631ff-d2d1-4700-a7d5-e0acc8807ae5",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:35.534524"
+    },
+    {
+      "test_name": "User Login",
+      "success": true,
+      "details": "Login successful",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:35.797031"
+    },
+    {
+      "test_name": "Get Current User",
+      "success": true,
+      "details": "User: testuser_025235",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:35.840506"
+    },
+    {
+      "test_name": "Fetch Airdrops List",
+      "success": true,
+      "details": "Found 50 airdrops",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:35.883980"
+    },
+    {
+      "test_name": "Fetch Featured Airdrops",
+      "success": true,
+      "details": "Found 6 featured airdrops",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:35.924696"
+    },
+    {
+      "test_name": "Dashboard Stats",
+      "success": true,
+      "details": "Stats: {'total_airdrops': 115, 'active_airdrops': 113, 'user_participations': 0, 'wallets_connected': 0, 'estimated_rewards': '$0', 'portfolio_growth': '+24.5%'}",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.008630"
+    },
+    {
+      "test_name": "Wallet Connection",
+      "success": true,
+      "details": "Wallet ID: 7e5e4e59-93e6-4e1f-a09a-9dcc2582ee75",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.051891"
+    },
+    {
+      "test_name": "Get Wallets",
+      "success": true,
+      "details": "Found 1 wallets",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.092344"
+    },
+    {
+      "test_name": "Airdrop Participation",
       "success": false,
-      "details": "Failed to register user",
+      "details": "Failed to join airdrop",
       "response_data": {
-        "detail": [
-          {
-            "type": "value_error",
-            "loc": [
-              "body",
-              "email"
-            ],
-            "msg": "value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.",
-            "input": "test_user_025200@neondrop.test",
-            "ctx": {
-              "reason": "The part after the @-sign is a special-use or reserved name that cannot be used with email."
-            }
-          }
-        ]
+        "status_code": 520,
+        "text": "Internal Server Error"
       },
-      "timestamp": "2026-01-29T02:52:01.090329"
+      "timestamp": "2026-01-29T02:52:36.146156"
+    },
+    {
+      "test_name": "Get Notifications",
+      "success": true,
+      "details": "Found 1 notifications",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.190152"
+    },
+    {
+      "test_name": "Airdrop Sync",
+      "success": true,
+      "details": "Sync triggered successfully",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.226314"
+    },
+    {
+      "test_name": "Market Trending",
+      "success": true,
+      "details": "Found 10 trending tokens",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.340342"
+    },
+    {
+      "test_name": "Token Unlocks",
+      "success": true,
+      "details": "Found 0 token unlocks",
+      "response_data": null,
+      "timestamp": "2026-01-29T02:52:36.675513"
     }
   ]
 }
