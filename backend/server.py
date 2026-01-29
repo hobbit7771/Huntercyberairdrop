@@ -849,24 +849,58 @@ async def mark_all_notifications_read(current_user: dict = Depends(get_current_u
 
 # ==================== WALLET ANALYSIS ENDPOINTS ====================
 
+# Etherscan API key from environment
+ETHERSCAN_API_KEY = os.environ.get('ETHERSCAN_API_KEY', '')
+
 async def fetch_wallet_transactions(address: str, chain: str = "ethereum") -> List[Dict]:
     """Fetch wallet transactions from Etherscan-like APIs"""
-    # Use free APIs for transaction history
     api_urls = {
-        "ethereum": f"https://api.etherscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc&apikey=YourApiKeyToken",
-        "arbitrum": f"https://api.arbiscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc",
+        "ethereum": f"https://api.etherscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc&apikey={ETHERSCAN_API_KEY}",
+        "arbitrum": f"https://api.arbiscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc&apikey={ETHERSCAN_API_KEY}",
+        "optimism": f"https://api-optimistic.etherscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc&apikey={ETHERSCAN_API_KEY}",
+        "base": f"https://api.basescan.org/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc&apikey={ETHERSCAN_API_KEY}",
     }
     
     try:
         async with aiohttp.ClientSession() as session:
             url = api_urls.get(chain, api_urls["ethereum"])
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as response:
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=15)) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    if data.get("status") == "1":
+                        return data.get("result", [])[:100]
+                    elif data.get("message") == "No transactions found":
+                        return []
+    except Exception as e:
+        logging.error(f"Transaction fetch error for {chain}: {e}")
+    return []
+
+async def fetch_wallet_token_transfers(address: str) -> List[Dict]:
+    """Fetch ERC20 token transfers"""
+    try:
+        async with aiohttp.ClientSession() as session:
+            url = f"https://api.etherscan.io/api?module=account&action=tokentx&address={address}&startblock=0&endblock=99999999&sort=desc&apikey={ETHERSCAN_API_KEY}"
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=15)) as response:
                 if response.status == 200:
                     data = await response.json()
                     if data.get("status") == "1":
                         return data.get("result", [])[:50]
     except Exception as e:
-        logging.error(f"Transaction fetch error: {e}")
+        logging.error(f"Token transfer fetch error: {e}")
+    return []
+
+async def fetch_wallet_nft_transfers(address: str) -> List[Dict]:
+    """Fetch NFT transfers"""
+    try:
+        async with aiohttp.ClientSession() as session:
+            url = f"https://api.etherscan.io/api?module=account&action=tokennfttx&address={address}&startblock=0&endblock=99999999&sort=desc&apikey={ETHERSCAN_API_KEY}"
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=15)) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    if data.get("status") == "1":
+                        return data.get("result", [])[:30]
+    except Exception as e:
+        logging.error(f"NFT transfer fetch error: {e}")
     return []
 
 def analyze_wallet_for_airdrops(transactions: List[Dict], address: str) -> Dict:
