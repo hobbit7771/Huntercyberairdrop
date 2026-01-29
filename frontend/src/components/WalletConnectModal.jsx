@@ -6,9 +6,9 @@ import {
   ArrowRight, 
   Shield, 
   Check,
-  ExternalLink,
   Copy,
-  LogOut
+  LogOut,
+  AlertCircle
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -19,16 +19,14 @@ import {
   useConnect, 
   useDisconnect, 
   useBalance,
-  useChainId,
-  useSwitchChain
+  useChainId
 } from 'wagmi';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
 import api from '@/lib/api';
 import { chainInfo } from '@/lib/wagmi';
 
 const WalletConnectModal = ({ open, onClose, onSuccess }) => {
   const { address, isConnected, connector } = useAccount();
-  const { connect, connectors, isPending } = useConnect();
+  const { connect, connectors, isPending, error } = useConnect();
   const { disconnect } = useDisconnect();
   const chainId = useChainId();
   const { data: balance } = useBalance({ address });
@@ -37,10 +35,23 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
   useEffect(() => {
     if (isConnected && address && step === 'connecting') {
       setStep('success');
-      // Save to backend
       saveWalletToBackend(address, chainId);
     }
   }, [isConnected, address, step, chainId]);
+
+  useEffect(() => {
+    if (error && step === 'connecting') {
+      toast.error(error.message || 'Failed to connect wallet');
+      setStep('select');
+    }
+  }, [error, step]);
+
+  // Reset step when modal opens
+  useEffect(() => {
+    if (open && !isConnected) {
+      setStep('select');
+    }
+  }, [open, isConnected]);
 
   const saveWalletToBackend = async (walletAddress, chain) => {
     try {
@@ -56,7 +67,6 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
       }, 1000);
     } catch (error) {
       console.error('Failed to save wallet:', error);
-      // Still consider it a success if wallet is connected
       onSuccess();
     }
   };
@@ -88,19 +98,26 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
     return parseFloat(bal.formatted).toFixed(4);
   };
 
+  const getConnectorIcon = (name) => {
+    const nameLower = name?.toLowerCase() || '';
+    if (nameLower.includes('metamask')) return '🦊';
+    if (nameLower.includes('injected')) return '💼';
+    if (nameLower.includes('walletconnect')) return '🔗';
+    if (nameLower.includes('coinbase')) return '💰';
+    return '💼';
+  };
+
+  const getConnectorDescription = (name) => {
+    const nameLower = name?.toLowerCase() || '';
+    if (nameLower.includes('metamask')) return 'Connect with MetaMask browser extension';
+    if (nameLower.includes('injected')) return 'Connect with browser wallet';
+    return 'Connect wallet';
+  };
+
   // Filter available connectors
   const availableConnectors = connectors.filter(c => 
-    ['MetaMask', 'WalletConnect', 'Coinbase Wallet', 'Injected'].includes(c.name)
+    c.name && !c.name.toLowerCase().includes('walletconnect')
   );
-
-  const getConnectorIcon = (name) => {
-    switch (name.toLowerCase()) {
-      case 'metamask': return '🦊';
-      case 'walletconnect': return '🔗';
-      case 'coinbase wallet': return '💰';
-      default: return '💼';
-    }
-  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -183,6 +200,7 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
                   onClick={() => {
                     disconnect();
                     toast.success('Wallet disconnected');
+                    setStep('select');
                   }}
                 >
                   <LogOut className="w-4 h-4 mr-2" />
@@ -201,32 +219,49 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
                 <p className="text-sm text-gray-400">Choose your preferred wallet</p>
               </div>
 
-              {availableConnectors.map((connectorItem, index) => (
-                <motion.button
-                  key={connectorItem.uid}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  onClick={() => handleConnect(connectorItem)}
-                  disabled={isPending}
-                  className="w-full flex items-center gap-4 p-4 glass-card hover:border-neon-blue/50 transition-all group disabled:opacity-50"
-                  data-testid={`wallet-${connectorItem.name.toLowerCase().replace(/\s+/g, '-')}-btn`}
-                >
-                  <div className="text-2xl">{getConnectorIcon(connectorItem.name)}</div>
-                  <div className="flex-1 text-left">
-                    <p className="font-semibold text-white group-hover:text-neon-blue transition-colors">
-                      {connectorItem.name}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      {connectorItem.name === 'MetaMask' && 'Browser extension wallet'}
-                      {connectorItem.name === 'WalletConnect' && 'Scan QR with mobile wallet'}
-                      {connectorItem.name === 'Coinbase Wallet' && 'Coinbase Wallet app'}
-                      {connectorItem.name === 'Injected' && 'Browser wallet'}
-                    </p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-neon-blue group-hover:translate-x-1 transition-all" />
-                </motion.button>
-              ))}
+              {availableConnectors.length === 0 ? (
+                <div className="text-center py-6">
+                  <AlertCircle className="w-12 h-12 text-neon-yellow mx-auto mb-3" />
+                  <p className="text-gray-400">No wallet detected</p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Please install MetaMask or another Web3 wallet
+                  </p>
+                  <a
+                    href="https://metamask.io/download/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-4"
+                  >
+                    <Button variant="outline" className="border-neon-blue/30">
+                      Install MetaMask
+                    </Button>
+                  </a>
+                </div>
+              ) : (
+                availableConnectors.map((connectorItem, index) => (
+                  <motion.button
+                    key={connectorItem.uid}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    onClick={() => handleConnect(connectorItem)}
+                    disabled={isPending}
+                    className="w-full flex items-center gap-4 p-4 glass-card hover:border-neon-blue/50 transition-all group disabled:opacity-50"
+                    data-testid={`wallet-${connectorItem.name?.toLowerCase().replace(/\s+/g, '-')}-btn`}
+                  >
+                    <div className="text-2xl">{getConnectorIcon(connectorItem.name)}</div>
+                    <div className="flex-1 text-left">
+                      <p className="font-semibold text-white group-hover:text-neon-blue transition-colors">
+                        {connectorItem.name}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {getConnectorDescription(connectorItem.name)}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-neon-blue group-hover:translate-x-1 transition-all" />
+                  </motion.button>
+                ))
+              )}
 
               <div className="flex items-center gap-2 mt-4 p-3 bg-neon-blue/5 border border-neon-blue/20">
                 <Shield className="w-4 h-4 text-neon-blue" />
