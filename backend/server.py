@@ -85,10 +85,10 @@ class Participation(BaseModel):
     user_id: str
     airdrop_id: str
     wallet_address: str
-    status: str  # pending, completed, claimed
+    status: str = "pending"  # pending, completed, claimed
     tasks_completed: int = 0
     total_tasks: int = 0
-    estimated_reward: str
+    estimated_reward: str = "TBD"
     joined_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class Notification(BaseModel):
