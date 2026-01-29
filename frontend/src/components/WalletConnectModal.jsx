@@ -1,98 +1,116 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { X, Wallet, ArrowRight, Shield, Check } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
+import { 
+  X, 
+  Wallet, 
+  ArrowRight, 
+  Shield, 
+  Check,
+  ExternalLink,
+  Copy,
+  LogOut
+} from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { toast } from 'sonner';
+import { 
+  useAccount, 
+  useConnect, 
+  useDisconnect, 
+  useBalance,
+  useChainId,
+  useSwitchChain
+} from 'wagmi';
+import { ConnectButton } from '@rainbow-me/rainbowkit';
 import api from '@/lib/api';
-
-const wallets = [
-  {
-    id: 'metamask',
-    name: 'MetaMask',
-    icon: '🦊',
-    description: 'Connect using MetaMask browser extension',
-    chainId: 1,
-    popular: true,
-  },
-  {
-    id: 'walletconnect',
-    name: 'WalletConnect',
-    icon: '🔗',
-    description: 'Scan QR code with any WalletConnect wallet',
-    chainId: 1,
-    popular: true,
-  },
-  {
-    id: 'coinbase',
-    name: 'Coinbase Wallet',
-    icon: '💰',
-    description: 'Connect using Coinbase Wallet',
-    chainId: 1,
-    popular: true,
-  },
-  {
-    id: 'phantom',
-    name: 'Phantom',
-    icon: '👻',
-    description: 'Connect Solana wallet',
-    chainId: 101,
-    popular: false,
-  },
-  {
-    id: 'keplr',
-    name: 'Keplr',
-    icon: '🌌',
-    description: 'Connect Cosmos ecosystem wallet',
-    chainId: 118,
-    popular: false,
-  },
-];
+import { chainInfo } from '@/lib/wagmi';
 
 const WalletConnectModal = ({ open, onClose, onSuccess }) => {
-  const [connecting, setConnecting] = useState(null);
-  const [step, setStep] = useState('select'); // select, connecting, success
+  const { address, isConnected, connector } = useAccount();
+  const { connect, connectors, isPending } = useConnect();
+  const { disconnect } = useDisconnect();
+  const chainId = useChainId();
+  const { data: balance } = useBalance({ address });
+  const [step, setStep] = useState('select');
 
-  const handleConnect = async (wallet) => {
-    setConnecting(wallet.id);
-    setStep('connecting');
-
-    try {
-      // Simulate wallet connection (in real app, use wagmi/web3)
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      // Generate mock address
-      const mockAddress = '0x' + Array.from({ length: 40 }, () => 
-        Math.floor(Math.random() * 16).toString(16)
-      ).join('');
-
-      // Connect wallet via API
-      await api.post('/wallets/connect', {
-        address: mockAddress,
-        chain_id: wallet.chainId,
-        connector_type: wallet.id,
-      });
-
+  useEffect(() => {
+    if (isConnected && address && step === 'connecting') {
       setStep('success');
-      toast.success(`${wallet.name} connected successfully!`);
-      
+      // Save to backend
+      saveWalletToBackend(address, chainId);
+    }
+  }, [isConnected, address, step, chainId]);
+
+  const saveWalletToBackend = async (walletAddress, chain) => {
+    try {
+      await api.post('/wallets/connect', {
+        address: walletAddress,
+        chain_id: chain,
+        connector_type: connector?.name || 'unknown',
+      });
+      toast.success('Wallet connected successfully!');
       setTimeout(() => {
         onSuccess();
         setStep('select');
-        setConnecting(null);
       }, 1000);
+    } catch (error) {
+      console.error('Failed to save wallet:', error);
+      // Still consider it a success if wallet is connected
+      onSuccess();
+    }
+  };
+
+  const handleConnect = async (connectorItem) => {
+    setStep('connecting');
+    try {
+      connect({ connector: connectorItem });
     } catch (error) {
       toast.error('Failed to connect wallet');
       setStep('select');
-      setConnecting(null);
+    }
+  };
+
+  const copyAddress = () => {
+    if (address) {
+      navigator.clipboard.writeText(address);
+      toast.success('Address copied!');
+    }
+  };
+
+  const formatAddress = (addr) => {
+    if (!addr) return '';
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  };
+
+  const formatBalance = (bal) => {
+    if (!bal) return '0';
+    return parseFloat(bal.formatted).toFixed(4);
+  };
+
+  // Filter available connectors
+  const availableConnectors = connectors.filter(c => 
+    ['MetaMask', 'WalletConnect', 'Coinbase Wallet', 'Injected'].includes(c.name)
+  );
+
+  const getConnectorIcon = (name) => {
+    switch (name.toLowerCase()) {
+      case 'metamask': return '🦊';
+      case 'walletconnect': return '🔗';
+      case 'coinbase wallet': return '💰';
+      default: return '💼';
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md bg-cyber-gray border-white/10 p-0 overflow-hidden">
-        {/* Animated header */}
+        <VisuallyHidden>
+          <DialogTitle>Connect Wallet</DialogTitle>
+          <DialogDescription>Connect your cryptocurrency wallet to NeonDrop</DialogDescription>
+        </VisuallyHidden>
+
+        {/* Header */}
         <div className="relative h-32 bg-gradient-to-br from-neon-blue/20 via-neon-purple/20 to-neon-pink/20 overflow-hidden">
           <div className="absolute inset-0 holographic opacity-50" />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -105,79 +123,111 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
               <Wallet className="w-8 h-8 text-black" />
             </motion.div>
           </div>
-          {/* Scan line effect */}
           <div className="absolute inset-0 overflow-hidden">
             <div className="absolute w-full h-1 bg-gradient-to-r from-transparent via-neon-blue to-transparent animate-scan" />
           </div>
         </div>
 
         <div className="p-6">
-          <VisuallyHidden>
-            <DialogDescription>Connect your cryptocurrency wallet to NeonDrop</DialogDescription>
-          </VisuallyHidden>
-          <DialogHeader className="mb-6">
-            <DialogTitle className="text-xl font-orbitron text-center">
-              {step === 'select' && 'Connect Wallet'}
-              {step === 'connecting' && 'Connecting...'}
-              {step === 'success' && 'Connected!'}
-            </DialogTitle>
-          </DialogHeader>
+          {/* Already connected state */}
+          {isConnected && step !== 'connecting' ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-4"
+            >
+              <div className="text-center mb-4">
+                <h3 className="text-lg font-semibold text-white">Wallet Connected</h3>
+              </div>
 
-          {step === 'select' && (
+              <div className="glass-card p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-400">Address</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-white">{formatAddress(address)}</span>
+                    <button onClick={copyAddress} className="text-gray-400 hover:text-neon-blue">
+                      <Copy className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-400">Network</span>
+                  <span className="text-white">{chainInfo[chainId]?.name || 'Unknown'}</span>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-400">Balance</span>
+                  <span className="text-neon-green font-mono">
+                    {formatBalance(balance)} {balance?.symbol}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-400">Connector</span>
+                  <span className="text-white">{connector?.name}</span>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1 border-white/10"
+                  onClick={onClose}
+                >
+                  Close
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                  onClick={() => {
+                    disconnect();
+                    toast.success('Wallet disconnected');
+                  }}
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Disconnect
+                </Button>
+              </div>
+            </motion.div>
+          ) : step === 'select' ? (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="space-y-3"
             >
-              {/* Popular wallets */}
-              <p className="text-xs text-gray-400 uppercase tracking-wider mb-2">Popular</p>
-              {wallets.filter(w => w.popular).map((wallet, index) => (
+              <div className="text-center mb-4">
+                <h3 className="text-lg font-semibold text-white">Connect Wallet</h3>
+                <p className="text-sm text-gray-400">Choose your preferred wallet</p>
+              </div>
+
+              {availableConnectors.map((connectorItem, index) => (
                 <motion.button
-                  key={wallet.id}
+                  key={connectorItem.uid}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  onClick={() => handleConnect(wallet)}
-                  disabled={connecting !== null}
-                  className="w-full flex items-center gap-4 p-4 glass-card hover:border-neon-blue/50 transition-all group"
-                  data-testid={`wallet-${wallet.id}-btn`}
+                  onClick={() => handleConnect(connectorItem)}
+                  disabled={isPending}
+                  className="w-full flex items-center gap-4 p-4 glass-card hover:border-neon-blue/50 transition-all group disabled:opacity-50"
+                  data-testid={`wallet-${connectorItem.name.toLowerCase().replace(/\s+/g, '-')}-btn`}
                 >
-                  <div className="text-2xl">{wallet.icon}</div>
+                  <div className="text-2xl">{getConnectorIcon(connectorItem.name)}</div>
                   <div className="flex-1 text-left">
                     <p className="font-semibold text-white group-hover:text-neon-blue transition-colors">
-                      {wallet.name}
+                      {connectorItem.name}
                     </p>
-                    <p className="text-xs text-gray-400">{wallet.description}</p>
+                    <p className="text-xs text-gray-400">
+                      {connectorItem.name === 'MetaMask' && 'Browser extension wallet'}
+                      {connectorItem.name === 'WalletConnect' && 'Scan QR with mobile wallet'}
+                      {connectorItem.name === 'Coinbase Wallet' && 'Coinbase Wallet app'}
+                      {connectorItem.name === 'Injected' && 'Browser wallet'}
+                    </p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-neon-blue group-hover:translate-x-1 transition-all" />
                 </motion.button>
               ))}
 
-              {/* Other wallets */}
-              <p className="text-xs text-gray-400 uppercase tracking-wider mt-4 mb-2">Other</p>
-              {wallets.filter(w => !w.popular).map((wallet, index) => (
-                <motion.button
-                  key={wallet.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: (index + 3) * 0.1 }}
-                  onClick={() => handleConnect(wallet)}
-                  disabled={connecting !== null}
-                  className="w-full flex items-center gap-4 p-4 glass-card hover:border-neon-blue/50 transition-all group"
-                  data-testid={`wallet-${wallet.id}-btn`}
-                >
-                  <div className="text-2xl">{wallet.icon}</div>
-                  <div className="flex-1 text-left">
-                    <p className="font-semibold text-white group-hover:text-neon-blue transition-colors">
-                      {wallet.name}
-                    </p>
-                    <p className="text-xs text-gray-400">{wallet.description}</p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-neon-blue group-hover:translate-x-1 transition-all" />
-                </motion.button>
-              ))}
-
-              {/* Security note */}
               <div className="flex items-center gap-2 mt-4 p-3 bg-neon-blue/5 border border-neon-blue/20">
                 <Shield className="w-4 h-4 text-neon-blue" />
                 <p className="text-xs text-gray-400">
@@ -185,9 +235,7 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
                 </p>
               </div>
             </motion.div>
-          )}
-
-          {step === 'connecting' && (
+          ) : step === 'connecting' ? (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -197,18 +245,13 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
                 <div className="absolute inset-0 border-2 border-neon-blue/30 rounded-full animate-ping" />
                 <div className="absolute inset-0 border-2 border-t-neon-blue rounded-full animate-spin" />
                 <div className="absolute inset-2 bg-cyber-gray rounded-full flex items-center justify-center">
-                  <span className="text-2xl">
-                    {wallets.find(w => w.id === connecting)?.icon}
-                  </span>
+                  <Wallet className="w-6 h-6 text-neon-blue" />
                 </div>
               </div>
-              <p className="text-gray-400">
-                Confirm connection in your wallet...
-              </p>
+              <p className="text-gray-400">Connecting to wallet...</p>
+              <p className="text-xs text-gray-500 mt-2">Please confirm in your wallet</p>
             </motion.div>
-          )}
-
-          {step === 'success' && (
+          ) : step === 'success' ? (
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -218,8 +261,9 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
                 <Check className="w-8 h-8 text-neon-green" />
               </div>
               <p className="text-neon-green font-semibold">Wallet Connected!</p>
+              <p className="text-sm text-gray-400 mt-2 font-mono">{formatAddress(address)}</p>
             </motion.div>
-          )}
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>
