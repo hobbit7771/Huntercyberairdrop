@@ -1,6 +1,6 @@
 import { http, createConfig } from 'wagmi';
 import { mainnet, arbitrum, optimism, base, scroll, zkSync } from 'wagmi/chains';
-import { injected, metaMask, walletConnect, coinbaseWallet } from '@wagmi/connectors';
+import { injected, walletConnect } from '@wagmi/connectors';
 
 // WalletConnect Project ID - get from https://cloud.reown.com
 const projectId = process.env.REACT_APP_WALLETCONNECT_PROJECT_ID || 'demo';
