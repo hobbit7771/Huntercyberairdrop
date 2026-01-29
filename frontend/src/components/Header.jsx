@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, Bell, ChevronDown, LogOut, User, ExternalLink } from 'lucide-react';
+import { Menu, Bell, ChevronDown, LogOut, User, ExternalLink, Wallet } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,15 +11,19 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { ConnectButton } from '@rainbow-me/rainbowkit';
-import { useAccount } from 'wagmi';
+import { useAccount, useConnect, useDisconnect, useBalance } from 'wagmi';
 import api from '@/lib/api';
 import NotificationPanel from './NotificationPanel';
+import WalletConnectModal from './WalletConnectModal';
+import { chainInfo } from '@/lib/wagmi';
 
 const Header = ({ onMenuClick }) => {
   const { user, logout } = useAuth();
   const { address, isConnected, chain } = useAccount();
+  const { data: balance } = useBalance({ address });
+  const { disconnect } = useDisconnect();
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -39,7 +43,7 @@ const Header = ({ onMenuClick }) => {
       await api.post('/wallets/connect', {
         address: address,
         chain_id: chain?.id || 1,
-        connector_type: 'rainbowkit',
+        connector_type: 'wagmi',
       });
     } catch (error) {
       // Wallet might already be connected, ignore
@@ -54,6 +58,16 @@ const Header = ({ onMenuClick }) => {
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
     }
+  };
+
+  const formatAddress = (addr) => {
+    if (!addr) return '';
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  };
+
+  const formatBalance = (bal) => {
+    if (!bal) return '0';
+    return parseFloat(bal.formatted).toFixed(4);
   };
 
   return (
@@ -101,101 +115,54 @@ const Header = ({ onMenuClick }) => {
               </AnimatePresence>
             </div>
 
-            {/* RainbowKit Connect Button */}
-            <ConnectButton.Custom>
-              {({
-                account,
-                chain,
-                openAccountModal,
-                openChainModal,
-                openConnectModal,
-                mounted,
-              }) => {
-                const ready = mounted;
-                const connected = ready && account && chain;
-
-                return (
-                  <div
-                    {...(!ready && {
-                      'aria-hidden': true,
-                      style: {
-                        opacity: 0,
-                        pointerEvents: 'none',
-                        userSelect: 'none',
-                      },
-                    })}
+            {/* Wallet Connection */}
+            {isConnected ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="border-neon-blue/30 hover:border-neon-blue hover:bg-neon-blue/10 text-white gap-2"
+                    data-testid="wallet-btn"
                   >
-                    {(() => {
-                      if (!connected) {
-                        return (
-                          <Button
-                            onClick={openConnectModal}
-                            className="bg-cyber-gradient text-black font-bold hover:opacity-90"
-                            data-testid="connect-wallet-btn"
-                          >
-                            Connect Wallet
-                          </Button>
-                        );
-                      }
-
-                      if (chain.unsupported) {
-                        return (
-                          <Button
-                            onClick={openChainModal}
-                            variant="destructive"
-                          >
-                            Wrong network
-                          </Button>
-                        );
-                      }
-
-                      return (
-                        <div className="flex items-center gap-2">
-                          <Button
-                            onClick={openChainModal}
-                            variant="outline"
-                            className="border-white/10 hover:border-neon-blue/50 gap-2"
-                            data-testid="chain-btn"
-                          >
-                            {chain.hasIcon && (
-                              <div
-                                className="w-4 h-4 rounded-full overflow-hidden"
-                                style={{ background: chain.iconBackground }}
-                              >
-                                {chain.iconUrl && (
-                                  <img
-                                    alt={chain.name ?? 'Chain icon'}
-                                    src={chain.iconUrl}
-                                    className="w-4 h-4"
-                                  />
-                                )}
-                              </div>
-                            )}
-                            {chain.name}
-                          </Button>
-
-                          <Button
-                            onClick={openAccountModal}
-                            variant="outline"
-                            className="border-neon-blue/30 hover:border-neon-blue hover:bg-neon-blue/10 text-white gap-2"
-                            data-testid="wallet-btn"
-                          >
-                            <span className="font-mono text-sm">
-                              {account.displayName}
-                            </span>
-                            {account.displayBalance && (
-                              <Badge variant="secondary" className="bg-neon-green/20 text-neon-green text-xs">
-                                {account.displayBalance}
-                              </Badge>
-                            )}
-                          </Button>
-                        </div>
-                      );
-                    })()}
+                    <Wallet className="h-4 w-4 text-neon-blue" />
+                    <span className="font-mono text-sm">{formatAddress(address)}</span>
+                    {balance && (
+                      <Badge variant="secondary" className="bg-neon-green/20 text-neon-green text-xs">
+                        {formatBalance(balance)} {balance.symbol}
+                      </Badge>
+                    )}
+                    <ChevronDown className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 bg-cyber-gray border-white/10">
+                  <div className="px-3 py-2 border-b border-white/10">
+                    <p className="text-sm font-semibold text-white font-mono">{formatAddress(address)}</p>
+                    <p className="text-xs text-gray-400">{chainInfo[chain?.id]?.name || 'Unknown Chain'}</p>
                   </div>
-                );
-              }}
-            </ConnectButton.Custom>
+                  <DropdownMenuItem className="py-2">
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    View on Explorer
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-white/10" />
+                  <DropdownMenuItem
+                    onClick={() => disconnect()}
+                    className="text-red-400 py-2"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Disconnect
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                onClick={() => setWalletModalOpen(true)}
+                className="bg-cyber-gradient text-black font-bold hover:opacity-90"
+                data-testid="connect-wallet-btn"
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                Connect Wallet
+              </Button>
+            )}
 
             <div className="h-6 w-px bg-white/10" />
 
@@ -223,10 +190,6 @@ const Header = ({ onMenuClick }) => {
                   <User className="mr-2 h-4 w-4" />
                   Profile
                 </DropdownMenuItem>
-                <DropdownMenuItem className="py-2">
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  View on Explorer
-                </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-white/10" />
                 <DropdownMenuItem onClick={logout} className="text-red-400 py-2" data-testid="logout-btn">
                   <LogOut className="mr-2 h-4 w-4" />
@@ -237,6 +200,14 @@ const Header = ({ onMenuClick }) => {
           </div>
         </div>
       </header>
+
+      <WalletConnectModal
+        open={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        onSuccess={() => {
+          setWalletModalOpen(false);
+        }}
+      />
     </>
   );
 };
