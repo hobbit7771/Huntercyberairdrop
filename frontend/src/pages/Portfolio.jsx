@@ -156,36 +156,83 @@ const Portfolio = () => {
           </div>
 
           {walletAnalysis ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <div className="glass-card p-4 text-center">
-                <p className="text-sm text-gray-400 mb-2">Activity Score</p>
-                <p className={`text-3xl font-orbitron font-bold ${getScoreColor(walletAnalysis.activity_score)}`}>
-                  {walletAnalysis.activity_score}
-                </p>
-                <Progress 
-                  value={walletAnalysis.activity_score} 
-                  className="h-2 mt-2 bg-white/10" 
-                />
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+                <div className="glass-card p-4 text-center">
+                  <p className="text-xs text-gray-400 mb-2">Activity Score</p>
+                  <p className={`text-2xl font-orbitron font-bold ${getScoreColor(walletAnalysis.activity_score)}`}>
+                    {walletAnalysis.activity_score}
+                  </p>
+                  <Progress 
+                    value={walletAnalysis.activity_score} 
+                    className="h-1.5 mt-2 bg-white/10" 
+                  />
+                </div>
+                <div className="glass-card p-4 text-center">
+                  <p className="text-xs text-gray-400 mb-2">Transactions</p>
+                  <p className="text-2xl font-orbitron font-bold text-white">
+                    {walletAnalysis.total_transactions}
+                  </p>
+                </div>
+                <div className="glass-card p-4 text-center">
+                  <p className="text-xs text-gray-400 mb-2">Protocols</p>
+                  <p className="text-2xl font-orbitron font-bold text-neon-blue">
+                    {walletAnalysis.unique_contracts}
+                  </p>
+                </div>
+                <div className="glass-card p-4 text-center">
+                  <p className="text-xs text-gray-400 mb-2">Token Transfers</p>
+                  <p className="text-2xl font-orbitron font-bold text-neon-pink">
+                    {walletAnalysis.token_transfers || 0}
+                  </p>
+                </div>
+                <div className="glass-card p-4 text-center">
+                  <p className="text-xs text-gray-400 mb-2">NFT Activity</p>
+                  <p className="text-2xl font-orbitron font-bold text-neon-purple">
+                    {walletAnalysis.nft_transfers || 0}
+                  </p>
+                </div>
+                <div className="glass-card p-4 text-center">
+                  <p className="text-xs text-gray-400 mb-2">Gas Spent</p>
+                  <p className="text-2xl font-orbitron font-bold text-neon-yellow">
+                    {walletAnalysis.gas_spent_eth || 0} Ξ
+                  </p>
+                </div>
               </div>
-              <div className="glass-card p-4 text-center">
-                <p className="text-sm text-gray-400 mb-2">Transactions</p>
-                <p className="text-3xl font-orbitron font-bold text-white">
-                  {walletAnalysis.total_transactions}
-                </p>
+
+              {/* DeFi Activity */}
+              {walletAnalysis.defi_activity?.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-sm font-semibold text-white mb-3">DeFi Activity Detected</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {walletAnalysis.defi_activity.map((activity, index) => (
+                      <Badge 
+                        key={index}
+                        variant="outline" 
+                        className="border-neon-blue/30 text-neon-blue"
+                      >
+                        {activity}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Wallet Age Info */}
+              <div className="glass-card p-4 mb-6 flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-400">Wallet Age</p>
+                  <p className="text-xl font-semibold text-white">{walletAnalysis.wallet_age_days} days</p>
+                </div>
+                {walletAnalysis.wallet_age_days >= 180 ? (
+                  <Badge className="bg-neon-green/20 text-neon-green">Mature Wallet ✓</Badge>
+                ) : walletAnalysis.wallet_age_days >= 90 ? (
+                  <Badge className="bg-neon-yellow/20 text-neon-yellow">Good Age</Badge>
+                ) : (
+                  <Badge className="bg-neon-pink/20 text-neon-pink">New Wallet</Badge>
+                )}
               </div>
-              <div className="glass-card p-4 text-center">
-                <p className="text-sm text-gray-400 mb-2">Protocols Used</p>
-                <p className="text-3xl font-orbitron font-bold text-neon-blue">
-                  {walletAnalysis.unique_contracts}
-                </p>
-              </div>
-              <div className="glass-card p-4 text-center">
-                <p className="text-sm text-gray-400 mb-2">Wallet Age</p>
-                <p className="text-3xl font-orbitron font-bold text-white">
-                  {walletAnalysis.wallet_age_days}d
-                </p>
-              </div>
-            </div>
+            </>
           ) : analyzing ? (
             <div className="flex items-center justify-center py-8">
               <div className="w-8 h-8 border-2 border-neon-blue/30 border-t-neon-blue rounded-full animate-spin" />
