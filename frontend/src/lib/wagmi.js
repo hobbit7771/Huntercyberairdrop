@@ -1,19 +1,13 @@
 import { http, createConfig } from 'wagmi';
 import { mainnet, arbitrum, optimism, base, scroll, zkSync } from 'wagmi/chains';
-import { injected, metaMask } from '@wagmi/connectors';
+import { injected } from '@wagmi/connectors';
 
-// Simplified config without WalletConnect (requires paid projectId)
+// Simplified config - only injected wallet (works with MetaMask, Coinbase, etc.)
 export const wagmiConfig = createConfig({
   chains: [mainnet, arbitrum, optimism, base, scroll, zkSync],
   connectors: [
     injected({
       shimDisconnect: true,
-    }),
-    metaMask({
-      dappMetadata: {
-        name: 'NeonDrop',
-        url: typeof window !== 'undefined' ? window.location.origin : 'https://neondrop.io',
-      },
     }),
   ],
   transports: {
