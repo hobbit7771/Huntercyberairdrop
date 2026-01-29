@@ -114,7 +114,7 @@ class NeonDropAPITester:
         # Try to login with same credentials used in registration
         timestamp = datetime.now().strftime("%H%M%S")
         login_data = {
-            "email": f"test_user_{timestamp}@neondrop.test",
+            "email": f"test_user_{timestamp}@example.com",
             "password": "TestPass123!"
         }
         
