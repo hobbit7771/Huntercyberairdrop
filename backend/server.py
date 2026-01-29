@@ -570,17 +570,18 @@ async def sync_airdrops_from_external():
         # Fetch DeFiLlama protocols
         protocols = await fetch_defillama_protocols()
         
-        # Filter for potential airdrops (no token yet or recent launches)
+        # Create slug lookup for faster matching
+        protocol_by_slug = {p.get('slug', '').lower(): p for p in protocols if p.get('slug')}
+        
         airdrop_candidates = []
         
-        # Add known airdrops first
+        # Add known airdrops first with their fixed IDs
         for slug, known_data in KNOWN_AIRDROPS.items():
             # Find matching protocol from DeFiLlama
-            matching_protocol = next(
-                (p for p in protocols if p.get('slug', '').lower() == slug.lower()),
-                {}
-            )
+            matching_protocol = protocol_by_slug.get(slug, {})
             airdrop = generate_airdrop_from_protocol(matching_protocol, known_data)
+            # Ensure the ID matches the slug for known airdrops
+            airdrop['id'] = slug
             airdrop_candidates.append(airdrop)
         
         # Add high-TVL protocols without tokens (potential airdrops)
@@ -614,6 +615,9 @@ async def sync_airdrops_from_external():
             if tvl > 30_000_000 and category in airdrop_categories:
                 if not symbol or symbol == '-' or len(symbol) > 10:
                     airdrop = generate_airdrop_from_protocol(protocol)
+                    # Use slug as ID if available
+                    if slug:
+                        airdrop['id'] = slug
                     airdrop_candidates.append(airdrop)
         
         # Update database
