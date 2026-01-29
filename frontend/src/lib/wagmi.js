@@ -1,28 +1,20 @@
 import { http, createConfig } from 'wagmi';
 import { mainnet, arbitrum, optimism, base, scroll, zkSync } from 'wagmi/chains';
-import { injected, walletConnect } from '@wagmi/connectors';
+import { injected, metaMask } from '@wagmi/connectors';
 
-// WalletConnect Project ID - get from https://cloud.reown.com
-const projectId = process.env.REACT_APP_WALLETCONNECT_PROJECT_ID || 'demo';
-
+// Simplified config without WalletConnect (requires paid projectId)
 export const wagmiConfig = createConfig({
   chains: [mainnet, arbitrum, optimism, base, scroll, zkSync],
   connectors: [
-    injected(),
-    // Temporarily disable MetaMask and Coinbase connectors due to dependency issues
-    // metaMask(),
-    walletConnect({ 
-      projectId,
-      metadata: {
-        name: 'NeonDrop',
-        description: 'Airdrop Hunter Platform',
-        url: typeof window !== 'undefined' ? window.location.origin : 'https://neondrop.io',
-        icons: ['https://avatars.githubusercontent.com/u/37784886']
-      }
+    injected({
+      shimDisconnect: true,
     }),
-    // coinbaseWallet({
-    //   appName: 'NeonDrop',
-    // }),
+    metaMask({
+      dappMetadata: {
+        name: 'NeonDrop',
+        url: typeof window !== 'undefined' ? window.location.origin : 'https://neondrop.io',
+      },
+    }),
   ],
   transports: {
     [mainnet.id]: http(),
