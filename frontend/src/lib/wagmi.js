@@ -9,19 +9,20 @@ export const wagmiConfig = createConfig({
   chains: [mainnet, arbitrum, optimism, base, scroll, zkSync],
   connectors: [
     injected(),
-    metaMask(),
+    // Temporarily disable MetaMask and Coinbase connectors due to dependency issues
+    // metaMask(),
     walletConnect({ 
       projectId,
       metadata: {
         name: 'NeonDrop',
         description: 'Airdrop Hunter Platform',
-        url: window.location.origin,
+        url: typeof window !== 'undefined' ? window.location.origin : 'https://neondrop.io',
         icons: ['https://avatars.githubusercontent.com/u/37784886']
       }
     }),
-    coinbaseWallet({
-      appName: 'NeonDrop',
-    }),
+    // coinbaseWallet({
+    //   appName: 'NeonDrop',
+    // }),
   ],
   transports: {
     [mainnet.id]: http(),
