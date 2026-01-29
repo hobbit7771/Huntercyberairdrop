@@ -89,7 +89,7 @@ class NeonDropAPITester:
         """Test user registration"""
         timestamp = datetime.now().strftime("%H%M%S")
         test_data = {
-            "email": f"test_user_{timestamp}@neondrop.test",
+            "email": f"test_user_{timestamp}@example.com",
             "password": "TestPass123!",
             "username": f"testuser_{timestamp}"
         }
