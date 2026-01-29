@@ -101,23 +101,23 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
   const getConnectorIcon = (name) => {
     const nameLower = name?.toLowerCase() || '';
     if (nameLower.includes('metamask')) return '🦊';
-    if (nameLower.includes('injected')) return '💼';
     if (nameLower.includes('walletconnect')) return '🔗';
     if (nameLower.includes('coinbase')) return '💰';
+    if (nameLower.includes('injected')) return '💼';
     return '💼';
   };
 
   const getConnectorDescription = (name) => {
     const nameLower = name?.toLowerCase() || '';
     if (nameLower.includes('metamask')) return 'Connect with MetaMask browser extension';
+    if (nameLower.includes('walletconnect')) return 'Scan QR code with mobile wallet';
+    if (nameLower.includes('coinbase')) return 'Connect with Coinbase Wallet';
     if (nameLower.includes('injected')) return 'Connect with browser wallet';
     return 'Connect wallet';
   };
 
-  // Filter available connectors
-  const availableConnectors = connectors.filter(c => 
-    c.name && !c.name.toLowerCase().includes('walletconnect')
-  );
+  // All available connectors
+  const availableConnectors = connectors;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
