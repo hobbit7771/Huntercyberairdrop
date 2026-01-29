@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Zap, Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
 const Auth = () => {
+  const navigate = useNavigate();
   const { login, register } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -30,6 +32,8 @@ const Auth = () => {
         await register(formData.email, formData.password, formData.username);
         toast.success('Account created successfully!');
       }
+      // Navigate to dashboard after successful auth
+      navigate('/', { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Authentication failed');
     } finally {
