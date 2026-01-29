@@ -349,21 +349,29 @@ class NeonDropAPITester:
 
     def run_all_tests(self):
         """Run complete test suite"""
-        print("🚀 Starting NeonDrop API Test Suite")
-        print("=" * 50)
+        print("🚀 Starting NeonDrop API Test Suite - Phase 2 (Web3 Integration)")
+        print("=" * 60)
         
         # Basic health check
         if not self.test_health_check():
             print("❌ API is not responding. Stopping tests.")
             return False
             
-        # Authentication flow
-        if not self.test_auth_register():
-            print("❌ Registration failed. Stopping auth tests.")
-            return False
-            
-        self.test_auth_login()
+        # Test with existing user credentials first
+        existing_user_success = self.test_existing_user_login()
+        
+        # If existing user login fails, try registration
+        if not existing_user_success:
+            print("⚠️  Existing user login failed, trying registration...")
+            if not self.test_auth_register():
+                print("❌ Registration failed. Stopping auth tests.")
+                return False
+            self.test_auth_login()
+        
         self.test_auth_me()
+        
+        # Test periodic sync status
+        self.test_periodic_sync_status()
         
         # Core functionality
         airdrops_success, airdrops = self.test_airdrops_list()
@@ -373,6 +381,11 @@ class NeonDropAPITester:
         
         # Wallet operations
         wallet_id = self.test_wallet_operations()
+        
+        # Phase 2: Wallet Analysis Features
+        print("\n🔍 Testing Phase 2 Wallet Analysis Features...")
+        self.test_wallet_analysis()
+        self.test_wallet_recommendations()
         
         # Airdrop participation
         if airdrops:
@@ -384,7 +397,7 @@ class NeonDropAPITester:
         self.test_market_data()
         
         # Print summary
-        print("=" * 50)
+        print("=" * 60)
         print(f"📊 Test Results: {self.tests_passed}/{self.tests_run} passed")
         success_rate = (self.tests_passed / self.tests_run * 100) if self.tests_run > 0 else 0
         print(f"📈 Success Rate: {success_rate:.1f}%")
