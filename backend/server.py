@@ -847,6 +847,133 @@ async def mark_all_notifications_read(current_user: dict = Depends(get_current_u
     await db.notifications.update_many({"user_id": current_user['id']}, {"$set": {"is_read": True}})
     return {"message": "All notifications marked as read"}
 
+# ==================== WALLET ANALYSIS ENDPOINTS ====================
+
+async def fetch_wallet_transactions(address: str, chain: str = "ethereum") -> List[Dict]:
+    """Fetch wallet transactions from Etherscan-like APIs"""
+    # Use free APIs for transaction history
+    api_urls = {
+        "ethereum": f"https://api.etherscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc&apikey=YourApiKeyToken",
+        "arbitrum": f"https://api.arbiscan.io/api?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&sort=desc",
+    }
+    
+    try:
+        async with aiohttp.ClientSession() as session:
+            url = api_urls.get(chain, api_urls["ethereum"])
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    if data.get("status") == "1":
+                        return data.get("result", [])[:50]
+    except Exception as e:
+        logging.error(f"Transaction fetch error: {e}")
+    return []
+
+def analyze_wallet_for_airdrops(transactions: List[Dict], address: str) -> Dict:
+    """Analyze wallet activity and return airdrop recommendations"""
+    if not transactions:
+        return {
+            "activity_score": 0,
+            "unique_contracts": 0,
+            "total_transactions": 0,
+            "first_transaction": None,
+            "wallet_age_days": 0,
+            "recommendations": ["Connect wallet and make transactions to qualify for airdrops"],
+            "eligible_airdrops": []
+        }
+    
+    unique_contracts = set()
+    unique_methods = set()
+    
+    for tx in transactions:
+        if tx.get("to"):
+            unique_contracts.add(tx["to"].lower())
+        if tx.get("functionName"):
+            unique_methods.add(tx["functionName"].split("(")[0])
+    
+    # Calculate wallet age
+    first_tx_time = int(transactions[-1].get("timeStamp", 0)) if transactions else 0
+    wallet_age_days = (datetime.now().timestamp() - first_tx_time) / 86400 if first_tx_time else 0
+    
+    # Activity score (0-100)
+    activity_score = min(100, (
+        len(transactions) * 2 +
+        len(unique_contracts) * 5 +
+        min(wallet_age_days, 365) / 10
+    ))
+    
+    # Generate recommendations based on activity
+    recommendations = []
+    eligible_airdrops = []
+    
+    if len(transactions) < 10:
+        recommendations.append("Increase on-chain activity - aim for 50+ transactions")
+    if len(unique_contracts) < 5:
+        recommendations.append("Interact with more protocols - try DEXs, bridges, lending")
+    if wallet_age_days < 30:
+        recommendations.append("Wallet is new - some airdrops require 3+ month history")
+    
+    # Check which airdrops the wallet might be eligible for
+    if len(transactions) >= 10:
+        eligible_airdrops.extend(["scroll", "linea", "base"])
+    if len(unique_contracts) >= 10:
+        eligible_airdrops.extend(["layerzero", "hyperliquid"])
+    if wallet_age_days >= 180:
+        eligible_airdrops.extend(["eigenlayer", "zksync-era"])
+    
+    return {
+        "activity_score": round(activity_score),
+        "unique_contracts": len(unique_contracts),
+        "total_transactions": len(transactions),
+        "first_transaction": transactions[-1].get("timeStamp") if transactions else None,
+        "wallet_age_days": round(wallet_age_days),
+        "unique_methods": list(unique_methods)[:10],
+        "recommendations": recommendations or ["Great activity! Keep farming airdrops"],
+        "eligible_airdrops": list(set(eligible_airdrops))
+    }
+
+@api_router.get("/wallets/{address}/analyze")
+async def analyze_wallet(address: str, chain: str = "ethereum", current_user: dict = Depends(get_current_user)):
+    """Analyze wallet for airdrop eligibility"""
+    transactions = await fetch_wallet_transactions(address, chain)
+    analysis = analyze_wallet_for_airdrops(transactions, address)
+    
+    # Get airdrop details for eligible ones
+    if analysis["eligible_airdrops"]:
+        eligible_details = await db.airdrops.find(
+            {"id": {"$in": analysis["eligible_airdrops"]}},
+            {"_id": 0, "id": 1, "name": 1, "symbol": 1, "estimated_reward": 1, "potential": 1}
+        ).to_list(20)
+        analysis["eligible_airdrop_details"] = eligible_details
+    
+    return analysis
+
+@api_router.get("/wallets/{address}/recommendations")
+async def get_wallet_recommendations(address: str, current_user: dict = Depends(get_current_user)):
+    """Get personalized airdrop recommendations based on wallet activity"""
+    # Get user's existing participations
+    participations = await db.participations.find(
+        {"user_id": current_user['id']},
+        {"_id": 0, "airdrop_id": 1}
+    ).to_list(100)
+    participated_ids = [p['airdrop_id'] for p in participations]
+    
+    # Get high-potential airdrops user hasn't joined
+    recommended = await db.airdrops.find(
+        {
+            "id": {"$nin": participated_ids},
+            "status": "active",
+            "potential": {"$in": ["high", "medium"]},
+            "verified": True
+        },
+        {"_id": 0}
+    ).sort("reliability_score", -1).limit(5).to_list(5)
+    
+    return {
+        "personalized_recommendations": recommended,
+        "reason": "Based on your profile and high-potential verified airdrops"
+    }
+
 # ==================== STATS ENDPOINTS ====================
 
 @api_router.get("/stats/dashboard")
