@@ -36,6 +36,7 @@
     "@tsparticles/react": "^3.0.0",
     "@tsparticles/slim": "^3.9.1",
     "@wagmi/connectors": "^7.1.5",
+    "@walletconnect/ethereum-provider": "2",
     "axios": "^1.8.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
