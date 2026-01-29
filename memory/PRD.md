@@ -3,62 +3,55 @@
 ## Original Problem Statement
 Создать премиум приложение для охоты за airdrop'ами в стиле киберпанк с:
 - Автоматический поиск и анализ airdrop'ов с различных источников
-- Подключение кошельков (MetaMask, WalletConnect, Coinbase Wallet, Phantom)
+- Подключение кошельков Web3
 - Анализ кошелька пользователя
 - База данных проектов с подробными карточками
 - Персональный дашборд, календарь дедлайнов, push-уведомления
 
-## User Personas
-1. **Airdrop Hunter** - активный пользователь DeFi, ищет новые возможности
-2. **DeFi Enthusiast** - хочет отслеживать свои участия и потенциальные награды
-3. **Crypto Newcomer** - нуждается в простом интерфейсе для начала
+## What's Been Implemented
 
-## Core Requirements (Static)
-- JWT аутентификация ✅
-- Реальные данные об аирдропах из DeFiLlama API ✅
-- Web3 wallet connection (mock) ✅
-- In-app уведомления ✅
-- Киберпанк UI с анимациями ✅
-
-## What's Been Implemented (Jan 29, 2026)
-### Backend (FastAPI + MongoDB)
-- JWT auth (register/login)
-- DeFiLlama API integration for real airdrop data (113+ airdrops)
+### Phase 1 (Initial MVP) - Jan 29, 2026
+- JWT аутентификация (register/login)
+- DeFiLlama API integration for real airdrop data
 - 20 verified known airdrops (EigenLayer, zkSync, Scroll, etc.)
-- Wallet management endpoints
-- Participation tracking system
-- In-app notifications system
-- Dashboard stats & analytics APIs
-- CoinGecko trending tokens integration
-
-### Frontend (React + Tailwind)
-- Cyberpunk theme with particle animations (tsparticles)
-- Glassmorphism effects, neon colors
+- Cyberpunk UI with particle animations
 - 8 pages: Dashboard, Active Airdrops, Upcoming, My Participations, Portfolio, Project Explorer, Analytics, Settings
-- Airdrop cards with holographic effects
-- Filter and search functionality
-- Wallet connect modal (mock)
-- Responsive design
 
-## Prioritized Backlog
+### Phase 2 (Web3 & Analysis) - Jan 29, 2026
+- **Real Web3 wallet connection** via wagmi (injected connector for MetaMask, Coinbase, etc.)
+- **Wallet analysis endpoints** - analyze wallet transactions and activity score
+- **Personalized recommendations** based on wallet activity
+- **Periodic data sync** - background task syncs airdrops every 30 minutes
+- **113+ real airdrops** from DeFiLlama with dynamic filtering
 
-### P0 (Critical)
-- ✅ Auth system
-- ✅ Airdrop listing with real data
-- ✅ Join airdrop flow
+## Technical Stack
+- **Backend**: FastAPI + MongoDB + aiohttp
+- **Frontend**: React + wagmi + Tailwind + Framer Motion + Recharts
+- **Data Sources**: DeFiLlama API, CoinGecko API
+- **Auth**: JWT with bcrypt password hashing
 
-### P1 (Important)
-- Real MetaMask/WalletConnect integration (currently mock)
-- Token price tracking
-- Email notifications
+## Core Features Working
+✅ User registration & login
+✅ Real airdrop data from DeFiLlama (113+ airdrops)
+✅ Verified airdrops with high reliability scores
+✅ Web3 wallet connection (wagmi/injected)
+✅ Wallet saving to backend
+✅ Airdrop participation tracking
+✅ In-app notifications
+✅ Dashboard with stats & charts
+✅ Filters by category, potential, blockchain
+✅ Wallet analysis with activity score
+✅ Personalized airdrop recommendations
+✅ Periodic background sync
 
-### P2 (Nice to have)
-- Social login (Google)
-- Portfolio value calculation with real prices
-- Airdrop deadline reminders
+## Next Tasks (P1)
+1. Add WalletConnect support (requires projectId from Reown Cloud)
+2. Real Etherscan API key for transaction history
+3. Email notifications for deadlines
+4. Airdrop task completion tracking
 
-## Next Tasks
-1. Implement real Web3 wallet connection using wagmi
-2. Add periodic sync of airdrop data (cron job)
-3. Implement wallet transaction history analysis
-4. Add airdrop recommendation algorithm
+## Next Tasks (P2)
+1. Social login (Google OAuth)
+2. Portfolio value with real token prices
+3. Push notifications via service worker
+4. Mobile responsive improvements
