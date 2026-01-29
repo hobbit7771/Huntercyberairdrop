@@ -90,9 +90,12 @@ class NeonDropAPITester:
     def test_auth_register(self):
         """Test user registration"""
         timestamp = datetime.now().strftime("%H%M%S")
+        self.test_email = f"test_user_{timestamp}@example.com"
+        self.test_password = "TestPass123!"
+        
         test_data = {
-            "email": f"test_user_{timestamp}@example.com",
-            "password": "TestPass123!",
+            "email": self.test_email,
+            "password": self.test_password,
             "username": f"testuser_{timestamp}"
         }
         
