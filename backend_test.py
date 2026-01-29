@@ -112,15 +112,13 @@ class NeonDropAPITester:
 
     def test_auth_login(self):
         """Test user login with existing credentials"""
-        if not self.token:
-            self.log_test("User Login", False, "No token from registration")
+        if not self.test_email or not self.test_password:
+            self.log_test("User Login", False, "No credentials from registration")
             return False
             
-        # Try to login with same credentials used in registration
-        timestamp = datetime.now().strftime("%H%M%S")
         login_data = {
-            "email": f"test_user_{timestamp}@example.com",
-            "password": "TestPass123!"
+            "email": self.test_email,
+            "password": self.test_password
         }
         
         success, response = self.make_request('POST', '/auth/login', login_data, 200)
