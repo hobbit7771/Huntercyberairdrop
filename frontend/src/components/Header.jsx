@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, Bell, Wallet, ChevronDown, LogOut, User, ExternalLink } from 'lucide-react';
+import { Menu, Bell, ChevronDown, LogOut, User, ExternalLink } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,22 +11,40 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { useAccount } from 'wagmi';
 import api from '@/lib/api';
-import WalletConnectModal from './WalletConnectModal';
 import NotificationPanel from './NotificationPanel';
 
 const Header = ({ onMenuClick }) => {
   const { user, logout } = useAuth();
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const { address, isConnected, chain } = useAccount();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [wallets, setWallets] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     fetchNotifications();
-    fetchWallets();
   }, []);
+
+  // Save wallet to backend when connected
+  useEffect(() => {
+    if (isConnected && address) {
+      saveWalletToBackend();
+    }
+  }, [isConnected, address, chain?.id]);
+
+  const saveWalletToBackend = async () => {
+    try {
+      await api.post('/wallets/connect', {
+        address: address,
+        chain_id: chain?.id || 1,
+        connector_type: 'rainbowkit',
+      });
+    } catch (error) {
+      // Wallet might already be connected, ignore
+    }
+  };
 
   const fetchNotifications = async () => {
     try {
@@ -36,20 +54,6 @@ const Header = ({ onMenuClick }) => {
     } catch (error) {
       console.error('Failed to fetch notifications:', error);
     }
-  };
-
-  const fetchWallets = async () => {
-    try {
-      const response = await api.get('/wallets');
-      setWallets(response.data);
-    } catch (error) {
-      console.error('Failed to fetch wallets:', error);
-    }
-  };
-
-  const formatAddress = (address) => {
-    if (!address) return '';
-    return `${address.slice(0, 6)}...${address.slice(-4)}`;
   };
 
   return (
@@ -65,11 +69,9 @@ const Header = ({ onMenuClick }) => {
           <Menu className="h-6 w-6" />
         </button>
 
-        {/* Separator */}
         <div className="h-6 w-px bg-white/10 lg:hidden" />
 
         <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
-          {/* Search placeholder - can be expanded later */}
           <div className="flex-1" />
 
           <div className="flex items-center gap-x-4">
@@ -99,65 +101,102 @@ const Header = ({ onMenuClick }) => {
               </AnimatePresence>
             </div>
 
-            {/* Wallet connection */}
-            {wallets.length > 0 ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="border-neon-blue/30 hover:border-neon-blue hover:bg-neon-blue/10 text-white gap-2"
-                    data-testid="wallet-dropdown-btn"
-                  >
-                    <Wallet className="h-4 w-4 text-neon-blue" />
-                    <span className="font-mono text-sm">
-                      {formatAddress(wallets[0]?.address)}
-                    </span>
-                    <Badge variant="secondary" className="bg-neon-green/20 text-neon-green text-xs">
-                      {wallets[0]?.chain_name}
-                    </Badge>
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-64 bg-cyber-gray border-white/10"
-                >
-                  {wallets.map((wallet) => (
-                    <DropdownMenuItem
-                      key={wallet.id}
-                      className="flex items-center justify-between py-3"
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-neon-green" />
-                        <span className="font-mono text-sm">{formatAddress(wallet.address)}</span>
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        {wallet.chain_name}
-                      </Badge>
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuSeparator className="bg-white/10" />
-                  <DropdownMenuItem
-                    onClick={() => setWalletModalOpen(true)}
-                    className="text-neon-blue"
-                  >
-                    <Wallet className="mr-2 h-4 w-4" />
-                    Add Wallet
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <Button
-                onClick={() => setWalletModalOpen(true)}
-                className="bg-cyber-gradient text-black font-bold hover:opacity-90 cyber-btn"
-                data-testid="connect-wallet-btn"
-              >
-                <Wallet className="mr-2 h-4 w-4" />
-                Connect Wallet
-              </Button>
-            )}
+            {/* RainbowKit Connect Button */}
+            <ConnectButton.Custom>
+              {({
+                account,
+                chain,
+                openAccountModal,
+                openChainModal,
+                openConnectModal,
+                mounted,
+              }) => {
+                const ready = mounted;
+                const connected = ready && account && chain;
 
-            {/* Separator */}
+                return (
+                  <div
+                    {...(!ready && {
+                      'aria-hidden': true,
+                      style: {
+                        opacity: 0,
+                        pointerEvents: 'none',
+                        userSelect: 'none',
+                      },
+                    })}
+                  >
+                    {(() => {
+                      if (!connected) {
+                        return (
+                          <Button
+                            onClick={openConnectModal}
+                            className="bg-cyber-gradient text-black font-bold hover:opacity-90"
+                            data-testid="connect-wallet-btn"
+                          >
+                            Connect Wallet
+                          </Button>
+                        );
+                      }
+
+                      if (chain.unsupported) {
+                        return (
+                          <Button
+                            onClick={openChainModal}
+                            variant="destructive"
+                          >
+                            Wrong network
+                          </Button>
+                        );
+                      }
+
+                      return (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            onClick={openChainModal}
+                            variant="outline"
+                            className="border-white/10 hover:border-neon-blue/50 gap-2"
+                            data-testid="chain-btn"
+                          >
+                            {chain.hasIcon && (
+                              <div
+                                className="w-4 h-4 rounded-full overflow-hidden"
+                                style={{ background: chain.iconBackground }}
+                              >
+                                {chain.iconUrl && (
+                                  <img
+                                    alt={chain.name ?? 'Chain icon'}
+                                    src={chain.iconUrl}
+                                    className="w-4 h-4"
+                                  />
+                                )}
+                              </div>
+                            )}
+                            {chain.name}
+                          </Button>
+
+                          <Button
+                            onClick={openAccountModal}
+                            variant="outline"
+                            className="border-neon-blue/30 hover:border-neon-blue hover:bg-neon-blue/10 text-white gap-2"
+                            data-testid="wallet-btn"
+                          >
+                            <span className="font-mono text-sm">
+                              {account.displayName}
+                            </span>
+                            {account.displayBalance && (
+                              <Badge variant="secondary" className="bg-neon-green/20 text-neon-green text-xs">
+                                {account.displayBalance}
+                              </Badge>
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                );
+              }}
+            </ConnectButton.Custom>
+
             <div className="h-6 w-px bg-white/10" />
 
             {/* User menu */}
@@ -175,10 +214,7 @@ const Header = ({ onMenuClick }) => {
                   <ChevronDown className="h-4 w-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-56 bg-cyber-gray border-white/10"
-              >
+              <DropdownMenuContent align="end" className="w-56 bg-cyber-gray border-white/10">
                 <div className="px-3 py-2 border-b border-white/10">
                   <p className="text-sm font-semibold text-white">{user?.username}</p>
                   <p className="text-xs text-gray-400">{user?.email}</p>
@@ -192,11 +228,7 @@ const Header = ({ onMenuClick }) => {
                   View on Explorer
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-white/10" />
-                <DropdownMenuItem
-                  onClick={logout}
-                  className="text-red-400 py-2"
-                  data-testid="logout-btn"
-                >
+                <DropdownMenuItem onClick={logout} className="text-red-400 py-2" data-testid="logout-btn">
                   <LogOut className="mr-2 h-4 w-4" />
                   Log out
                 </DropdownMenuItem>
@@ -205,15 +237,6 @@ const Header = ({ onMenuClick }) => {
           </div>
         </div>
       </header>
-
-      <WalletConnectModal
-        open={walletModalOpen}
-        onClose={() => setWalletModalOpen(false)}
-        onSuccess={() => {
-          setWalletModalOpen(false);
-          fetchWallets();
-        }}
-      />
     </>
   );
 };
