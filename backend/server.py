@@ -928,8 +928,24 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# Background sync task
+sync_task = None
+
+async def periodic_sync():
+    """Background task to sync airdrops every 30 minutes"""
+    while True:
+        try:
+            await asyncio.sleep(1800)  # 30 minutes
+            logger.info("Running periodic airdrop sync...")
+            await sync_airdrops_from_external()
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.error(f"Periodic sync error: {e}")
+
 @app.on_event("startup")
 async def startup_event():
+    global sync_task
     await db.users.create_index("email", unique=True)
     await db.users.create_index("id", unique=True)
     await db.wallets.create_index("user_id")
@@ -945,7 +961,18 @@ async def startup_event():
     if count == 0:
         logger.info("No airdrops found, starting initial sync...")
         await sync_airdrops_from_external()
+    
+    # Start periodic sync
+    sync_task = asyncio.create_task(periodic_sync())
+    logger.info("Periodic sync task started")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    global sync_task
+    if sync_task:
+        sync_task.cancel()
+        try:
+            await sync_task
+        except asyncio.CancelledError:
+            pass
     client.close()
