@@ -46,6 +46,10 @@ const AirdropDetailModal = ({ airdrop, open, onClose, onJoin }) => {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl bg-cyber-gray border-white/10 p-0 overflow-hidden max-h-[90vh]">
+        <VisuallyHidden>
+          <DialogTitle>{airdrop?.name} Airdrop Details</DialogTitle>
+          <DialogDescription>Detailed information about {airdrop?.name} airdrop including requirements and rewards</DialogDescription>
+        </VisuallyHidden>
         {/* Header with gradient */}
         <div className="relative h-40 bg-gradient-to-br from-neon-blue/20 via-neon-purple/20 to-neon-pink/20 overflow-hidden">
           <div className="absolute inset-0 holographic opacity-30" />
