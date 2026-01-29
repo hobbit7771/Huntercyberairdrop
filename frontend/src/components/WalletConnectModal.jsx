@@ -112,6 +112,9 @@ const WalletConnectModal = ({ open, onClose, onSuccess }) => {
         </div>
 
         <div className="p-6">
+          <VisuallyHidden>
+            <DialogDescription>Connect your cryptocurrency wallet to NeonDrop</DialogDescription>
+          </VisuallyHidden>
           <DialogHeader className="mb-6">
             <DialogTitle className="text-xl font-orbitron text-center">
               {step === 'select' && 'Connect Wallet'}
