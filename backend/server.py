@@ -514,29 +514,30 @@ def generate_airdrop_from_protocol(protocol: Dict, known_data: Dict = None) -> D
             },
             "blockchain": known_data.get('blockchain', chains[0] if chains else 'Multi-chain'),
             "tvl": tvl,
-            "total_participants": int(tvl / 1000) if tvl > 0 else 10000,
+            "total_participants": max(int(tvl / 1000), 50000) if tvl > 0 else 50000,
             "tasks_count": known_data.get('tasks_count', 4),
             "difficulty": known_data.get('difficulty', 'medium'),
             "defi_category": category_defi,
             "change_1d": protocol.get('change_1d'),
             "change_7d": protocol.get('change_7d'),
-            "source": "defillama"
+            "source": "verified",
+            "verified": True
         }
     
-    # Generate based on TVL and category
-    potential = 'high' if tvl > 100_000_000 else 'medium' if tvl > 10_000_000 else 'low'
-    reliability = min(95, max(50, int(50 + (tvl / 10_000_000))))
+    # Generate based on TVL and category - lower reliability for auto-detected
+    potential = 'medium' if tvl > 100_000_000 else 'low' if tvl > 10_000_000 else 'low'
+    reliability = min(75, max(40, int(40 + (tvl / 50_000_000))))
     
     return {
         "id": slug or str(uuid.uuid4()),
         "name": name,
-        "symbol": symbol,
+        "symbol": symbol if symbol and symbol != '-' else '???',
         "logo_url": f"https://icons.llama.fi/icons/protocols/{slug}?w=48&h=48" if slug else None,
         "description": f"{name} is a {category_defi} protocol with ${tvl/1_000_000:.1f}M TVL. Early users may qualify for retroactive rewards.",
         "category": "retroactive",
         "status": "active" if tvl > 1_000_000 else "upcoming",
         "reward_type": "Token",
-        "estimated_reward": f"${int(tvl/100_000)} - ${int(tvl/10_000)}" if tvl > 0 else "TBD",
+        "estimated_reward": f"${int(tvl/500_000)} - ${int(tvl/50_000)}" if tvl > 0 else "TBD",
         "potential": potential,
         "reliability_score": reliability,
         "deadline": (datetime.now(timezone.utc) + timedelta(days=180)).isoformat(),
@@ -551,13 +552,14 @@ def generate_airdrop_from_protocol(protocol: Dict, known_data: Dict = None) -> D
         },
         "blockchain": chains[0] if chains else 'Multi-chain',
         "tvl": tvl,
-        "total_participants": int(tvl / 1000) if tvl > 0 else 5000,
+        "total_participants": int(tvl / 2000) if tvl > 0 else 5000,
         "tasks_count": 3,
         "difficulty": 'easy' if category_defi in ['DEX', 'Bridge'] else 'medium',
         "defi_category": category_defi,
         "change_1d": protocol.get('change_1d'),
         "change_7d": protocol.get('change_7d'),
-        "source": "defillama"
+        "source": "defillama",
+        "verified": False
     }
 
 async def sync_airdrops_from_external():
