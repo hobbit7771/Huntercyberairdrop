@@ -1,0 +1,42 @@
+{
+  "summary": {
+    "tests_run": 2,
+    "tests_passed": 1,
+    "success_rate": 50.0,
+    "timestamp": "2026-01-29T02:52:01.090641"
+  },
+  "detailed_results": [
+    {
+      "test_name": "API Health Check",
+      "success": true,
+      "details": "Status: operational",
+      "response_data": {
+        "message": "NeonDrop API v1.0",
+        "status": "operational"
+      },
+      "timestamp": "2026-01-29T02:52:00.981796"
+    },
+    {
+      "test_name": "User Registration",
+      "success": false,
+      "details": "Failed to register user",
+      "response_data": {
+        "detail": [
+          {
+            "type": "value_error",
+            "loc": [
+              "body",
+              "email"
+            ],
+            "msg": "value is not a valid email address: The part after the @-sign is a special-use or reserved name that cannot be used with email.",
+            "input": "test_user_025200@neondrop.test",
+            "ctx": {
+              "reason": "The part after the @-sign is a special-use or reserved name that cannot be used with email."
+            }
+          }
+        ]
+      },
+      "timestamp": "2026-01-29T02:52:01.090329"
+    }
+  ]
+}
