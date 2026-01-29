@@ -1,9 +1,9 @@
 {
   "summary": {
-    "tests_run": 14,
-    "tests_passed": 13,
-    "success_rate": 92.85714285714286,
-    "timestamp": "2026-01-29T02:52:36.675881"
+    "tests_run": 17,
+    "tests_passed": 17,
+    "success_rate": 100.0,
+    "timestamp": "2026-01-29T03:14:33.985208"
   },
   "detailed_results": [
     {
@@ -14,101 +14,119 @@
         "message": "NeonDrop API v1.0",
         "status": "operational"
       },
-      "timestamp": "2026-01-29T02:52:35.189942"
+      "timestamp": "2026-01-29T03:14:32.308841"
     },
     {
-      "test_name": "User Registration",
+      "test_name": "Existing User Login",
       "success": true,
-      "details": "User ID: 9ad631ff-d2d1-4700-a7d5-e0acc8807ae5",
+      "details": "Logged in as hunter@neondrop.io",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:35.534524"
-    },
-    {
-      "test_name": "User Login",
-      "success": true,
-      "details": "Login successful",
-      "response_data": null,
-      "timestamp": "2026-01-29T02:52:35.797031"
+      "timestamp": "2026-01-29T03:14:32.572544"
     },
     {
       "test_name": "Get Current User",
       "success": true,
-      "details": "User: testuser_025235",
+      "details": "User: CyberHunter",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:35.840506"
+      "timestamp": "2026-01-29T03:14:32.612926"
+    },
+    {
+      "test_name": "Periodic Sync Status",
+      "success": true,
+      "details": "Found 50 airdrops (sync appears to be working)",
+      "response_data": null,
+      "timestamp": "2026-01-29T03:14:32.657075"
     },
     {
       "test_name": "Fetch Airdrops List",
       "success": true,
       "details": "Found 50 airdrops",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:35.883980"
+      "timestamp": "2026-01-29T03:14:32.700000"
     },
     {
       "test_name": "Fetch Featured Airdrops",
       "success": true,
       "details": "Found 6 featured airdrops",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:35.924696"
+      "timestamp": "2026-01-29T03:14:32.737636"
     },
     {
       "test_name": "Dashboard Stats",
       "success": true,
       "details": "Stats: {'total_airdrops': 115, 'active_airdrops': 113, 'user_participations': 0, 'wallets_connected': 0, 'estimated_rewards': '$0', 'portfolio_growth': '+24.5%'}",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.008630"
+      "timestamp": "2026-01-29T03:14:32.775325"
     },
     {
       "test_name": "Wallet Connection",
       "success": true,
-      "details": "Wallet ID: 7e5e4e59-93e6-4e1f-a09a-9dcc2582ee75",
+      "details": "Wallet ID: 88e3790b-508f-4907-991b-b0359e326e6e",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.051891"
+      "timestamp": "2026-01-29T03:14:32.824750"
     },
     {
       "test_name": "Get Wallets",
       "success": true,
       "details": "Found 1 wallets",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.092344"
+      "timestamp": "2026-01-29T03:14:32.867144"
+    },
+    {
+      "test_name": "Wallet Analysis",
+      "success": true,
+      "details": "Score: 0, Transactions: 0, Contracts: 0",
+      "response_data": null,
+      "timestamp": "2026-01-29T03:14:33.143248"
+    },
+    {
+      "test_name": "Wallet Recommendations",
+      "success": true,
+      "details": "Found 5 personalized recommendations",
+      "response_data": null,
+      "timestamp": "2026-01-29T03:14:33.193517"
     },
     {
       "test_name": "Airdrop Participation",
-      "success": false,
-      "details": "Failed to join airdrop",
-      "response_data": {
-        "status_code": 520,
-        "text": "Internal Server Error"
-      },
-      "timestamp": "2026-01-29T02:52:36.146156"
+      "success": true,
+      "details": "Joined Starknet",
+      "response_data": null,
+      "timestamp": "2026-01-29T03:14:33.244073"
+    },
+    {
+      "test_name": "Get Participations",
+      "success": true,
+      "details": "Found 1 participations",
+      "response_data": null,
+      "timestamp": "2026-01-29T03:14:33.288527"
     },
     {
       "test_name": "Get Notifications",
       "success": true,
-      "details": "Found 1 notifications",
+      "details": "Found 2 notifications",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.190152"
+      "timestamp": "2026-01-29T03:14:33.340541"
     },
     {
       "test_name": "Airdrop Sync",
       "success": true,
       "details": "Sync triggered successfully",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.226314"
+      "timestamp": "2026-01-29T03:14:33.380711"
     },
     {
       "test_name": "Market Trending",
       "success": true,
       "details": "Found 10 trending tokens",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.340342"
+      "timestamp": "2026-01-29T03:14:33.517472"
     },
     {
       "test_name": "Token Unlocks",
       "success": true,
       "details": "Found 0 token unlocks",
       "response_data": null,
-      "timestamp": "2026-01-29T02:52:36.675513"
+      "timestamp": "2026-01-29T03:14:33.984846"
     }
   ]
 }
