@@ -903,74 +903,134 @@ async def fetch_wallet_nft_transfers(address: str) -> List[Dict]:
         logging.error(f"NFT transfer fetch error: {e}")
     return []
 
-def analyze_wallet_for_airdrops(transactions: List[Dict], address: str) -> Dict:
+def analyze_wallet_for_airdrops(transactions: List[Dict], token_transfers: List[Dict] = None, nft_transfers: List[Dict] = None, address: str = "") -> Dict:
     """Analyze wallet activity and return airdrop recommendations"""
     if not transactions:
         return {
             "activity_score": 0,
             "unique_contracts": 0,
             "total_transactions": 0,
+            "token_transfers": 0,
+            "nft_transfers": 0,
             "first_transaction": None,
             "wallet_age_days": 0,
+            "gas_spent_eth": 0,
             "recommendations": ["Connect wallet and make transactions to qualify for airdrops"],
-            "eligible_airdrops": []
+            "eligible_airdrops": [],
+            "defi_activity": []
         }
     
     unique_contracts = set()
     unique_methods = set()
+    total_gas_spent = 0
+    defi_protocols = set()
+    
+    # Known DeFi contract patterns
+    defi_patterns = {
+        "swap": "DEX",
+        "addliquidity": "LP",
+        "removeliquidity": "LP",
+        "deposit": "Lending/Staking",
+        "withdraw": "Lending/Staking",
+        "borrow": "Lending",
+        "repay": "Lending",
+        "stake": "Staking",
+        "unstake": "Staking",
+        "bridge": "Bridge",
+        "mint": "NFT/Token",
+        "claim": "Rewards"
+    }
     
     for tx in transactions:
         if tx.get("to"):
             unique_contracts.add(tx["to"].lower())
         if tx.get("functionName"):
-            unique_methods.add(tx["functionName"].split("(")[0])
+            method = tx["functionName"].split("(")[0].lower()
+            unique_methods.add(method)
+            # Detect DeFi activity
+            for pattern, category in defi_patterns.items():
+                if pattern in method:
+                    defi_protocols.add(category)
+        # Sum gas spent
+        gas_used = int(tx.get("gasUsed", 0))
+        gas_price = int(tx.get("gasPrice", 0))
+        total_gas_spent += (gas_used * gas_price) / 1e18
     
     # Calculate wallet age
     first_tx_time = int(transactions[-1].get("timeStamp", 0)) if transactions else 0
     wallet_age_days = (datetime.now().timestamp() - first_tx_time) / 86400 if first_tx_time else 0
     
-    # Activity score (0-100)
+    # Count token and NFT transfers
+    token_count = len(token_transfers) if token_transfers else 0
+    nft_count = len(nft_transfers) if nft_transfers else 0
+    
+    # Activity score (0-100) - more sophisticated calculation
     activity_score = min(100, (
-        len(transactions) * 2 +
-        len(unique_contracts) * 5 +
-        min(wallet_age_days, 365) / 10
+        min(len(transactions), 100) * 0.3 +  # Up to 30 points for txs
+        min(len(unique_contracts), 50) * 0.4 +  # Up to 20 points for contracts
+        min(wallet_age_days / 30, 12) * 2 +  # Up to 24 points for age (1 year)
+        min(token_count, 20) * 0.5 +  # Up to 10 points for token transfers
+        min(nft_count, 10) * 0.5 +  # Up to 5 points for NFTs
+        len(defi_protocols) * 2  # Up to ~10 points for DeFi diversity
     ))
     
     # Generate recommendations based on activity
     recommendations = []
     eligible_airdrops = []
     
-    if len(transactions) < 10:
+    if len(transactions) < 20:
         recommendations.append("Increase on-chain activity - aim for 50+ transactions")
-    if len(unique_contracts) < 5:
-        recommendations.append("Interact with more protocols - try DEXs, bridges, lending")
-    if wallet_age_days < 30:
-        recommendations.append("Wallet is new - some airdrops require 3+ month history")
+    if len(unique_contracts) < 10:
+        recommendations.append("Interact with more protocols - diversify across DEXs, bridges, lending")
+    if wallet_age_days < 90:
+        recommendations.append("Wallet age matters - many airdrops require 3+ month history")
+    if "Bridge" not in defi_protocols:
+        recommendations.append("Use bridges (LayerZero, Wormhole) for cross-chain airdrop eligibility")
+    if "DEX" not in defi_protocols:
+        recommendations.append("Trade on DEXs like Uniswap, SyncSwap, Ambient to build activity")
+    if total_gas_spent < 0.1:
+        recommendations.append("Low gas spent - consider more frequent transactions")
     
     # Check which airdrops the wallet might be eligible for
     if len(transactions) >= 10:
-        eligible_airdrops.extend(["scroll", "linea", "base"])
-    if len(unique_contracts) >= 10:
-        eligible_airdrops.extend(["layerzero", "hyperliquid"])
+        eligible_airdrops.extend(["scroll", "linea", "base", "taiko"])
+    if len(unique_contracts) >= 15:
+        eligible_airdrops.extend(["layerzero", "hyperliquid", "ambient-finance"])
     if wallet_age_days >= 180:
-        eligible_airdrops.extend(["eigenlayer", "zksync-era"])
+        eligible_airdrops.extend(["eigenlayer", "zksync-era", "starknet"])
+    if "DEX" in defi_protocols:
+        eligible_airdrops.extend(["hyperliquid", "ambient-finance"])
+    if "Bridge" in defi_protocols:
+        eligible_airdrops.append("layerzero")
+    if token_count >= 10:
+        eligible_airdrops.extend(["ethena", "blast"])
     
     return {
         "activity_score": round(activity_score),
         "unique_contracts": len(unique_contracts),
         "total_transactions": len(transactions),
+        "token_transfers": token_count,
+        "nft_transfers": nft_count,
         "first_transaction": transactions[-1].get("timeStamp") if transactions else None,
         "wallet_age_days": round(wallet_age_days),
-        "unique_methods": list(unique_methods)[:10],
-        "recommendations": recommendations or ["Great activity! Keep farming airdrops"],
+        "gas_spent_eth": round(total_gas_spent, 4),
+        "unique_methods": list(unique_methods)[:15],
+        "defi_activity": list(defi_protocols),
+        "recommendations": recommendations[:5] if recommendations else ["Great activity! Keep farming airdrops"],
         "eligible_airdrops": list(set(eligible_airdrops))
     }
 
 @api_router.get("/wallets/{address}/analyze")
 async def analyze_wallet(address: str, chain: str = "ethereum", current_user: dict = Depends(get_current_user)):
-    """Analyze wallet for airdrop eligibility"""
-    transactions = await fetch_wallet_transactions(address, chain)
-    analysis = analyze_wallet_for_airdrops(transactions, address)
+    """Analyze wallet for airdrop eligibility with full transaction history"""
+    # Fetch all data in parallel
+    transactions, token_transfers, nft_transfers = await asyncio.gather(
+        fetch_wallet_transactions(address, chain),
+        fetch_wallet_token_transfers(address),
+        fetch_wallet_nft_transfers(address)
+    )
+    
+    analysis = analyze_wallet_for_airdrops(transactions, token_transfers, nft_transfers, address)
     
     # Get airdrop details for eligible ones
     if analysis["eligible_airdrops"]:
