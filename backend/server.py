@@ -582,21 +582,37 @@ async def sync_airdrops_from_external():
             airdrop_candidates.append(airdrop)
         
         # Add high-TVL protocols without tokens (potential airdrops)
+        # Exclude CEX, bridge aggregators, and known non-airdrop categories
+        excluded_categories = {'CEX', 'Chain', 'Bridge Aggregator', 'Staking Pool', 'Reserve Currency'}
+        excluded_names = {'binance', 'coinbase', 'kraken', 'okx', 'bitfinex', 'robinhood', 'bybit', 'htx', 'kucoin', 'crypto.com', 'gemini', 'bitstamp'}
+        
         for protocol in protocols:
             slug = protocol.get('slug', '').lower()
+            name_lower = protocol.get('name', '').lower()
             
             # Skip if already in known airdrops
             if slug in KNOWN_AIRDROPS:
                 continue
             
+            # Skip excluded categories and names
+            if protocol.get('category') in excluded_categories:
+                continue
+            if any(ex in name_lower for ex in excluded_names):
+                continue
+            
             # Filter criteria for potential airdrops
             tvl = protocol.get('tvl', 0) or 0
             symbol = protocol.get('symbol')
+            category = protocol.get('category', '')
             
-            # Protocols with high TVL but no/generic token
-            if tvl > 50_000_000 and (not symbol or symbol == '-' or len(symbol) > 10):
-                airdrop = generate_airdrop_from_protocol(protocol)
-                airdrop_candidates.append(airdrop)
+            # Protocols with high TVL, in DeFi categories, potentially no token
+            # Focus on L2s, DEXs, Lending, Yield, Derivatives
+            airdrop_categories = {'DEX', 'Lending', 'Yield', 'Derivatives', 'CDP', 'Liquid Staking', 'Yield Aggregator', 'Cross Chain', 'Options', 'Perpetuals', 'RWA', 'NFT Lending', 'Prediction Market'}
+            
+            if tvl > 30_000_000 and category in airdrop_categories:
+                if not symbol or symbol == '-' or len(symbol) > 10:
+                    airdrop = generate_airdrop_from_protocol(protocol)
+                    airdrop_candidates.append(airdrop)
         
         # Update database
         for airdrop in airdrop_candidates:
